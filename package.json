@@ -1,0 +1,29 @@
+{
+  "name": "edoc-scraper",
+  "version": "1.0.0",
+  "description": "",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "ts-node src/index.ts",
+    "test": "vitest run"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "docxtemplater": "3.68.7",
+    "dotenv": "^17.4.2",
+    "openai": "4.104.0",
+    "pizzip": "3.2.0",
+    "puppeteer": "^24.43.0"
+  },
+  "devDependencies": {
+    "@types/node": "^25.6.1",
+    "fast-check": "^4.8.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.6"
+  }
+}
