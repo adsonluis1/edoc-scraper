@@ -92,7 +92,7 @@ async function login(page: Page): Promise<void> {
 
   await waitAndType(page, "#userName", CONFIG.username);
   await waitAndType(page, "#password", CONFIG.password);
-  
+
   console.log("Enviando credenciais...");
   const submitBtn = await page.$('input[name="j_idt71"]');
   if (submitBtn) {
@@ -119,32 +119,32 @@ async function aplicarFiltro(page: Page, nmTipoProcesso: string): Promise<boolea
     timeout: CONFIG.timeout,
   });
 
-  await page.evaluate(()=>{
+  await page.evaluate(() => {
     const containerDiv = (document.querySelector("#formulariioFiltroProcesso") as HTMLElement)
 
-    if(containerDiv) {
+    if (containerDiv) {
       const input = containerDiv.children[0].children[0].children[0].children[0].children[0].children[12].children[1].children[0] as HTMLInputElement
       input.value = "99"
-    } 
+    }
   })
 
   await page.waitForSelector("#tipoProcessoFiltroItems", {
     timeout: CONFIG.timeout,
   });
 
-  await page.evaluate((nmTipoProcesso)=>{
+  await page.evaluate((nmTipoProcesso) => {
     const items = document.querySelectorAll(
       '#tipoProcessoFiltroItems > *'
     ) as any;
 
-  for (const item of items) {
-    const text = item.innerText.trim();
+    for (const item of items) {
+      const text = item.innerText.trim();
 
-    if (text === nmTipoProcesso) {
-      (item as HTMLElement).click();
-      (item as HTMLElement).click();
+      if (text === nmTipoProcesso) {
+        (item as HTMLElement).click();
+        (item as HTMLElement).click();
+      }
     }
-  }
   }, nmTipoProcesso)
 
   console.log("situação selecionada")
@@ -157,7 +157,7 @@ async function aplicarFiltro(page: Page, nmTipoProcesso: string): Promise<boolea
     await page.waitForSelector("#lista\\:tb", {
       timeout: CONFIG.timeout,
     });
-    
+
     console.log("Tabela carregada.");
 
     return true
@@ -172,12 +172,12 @@ async function aplicarFiltro(page: Page, nmTipoProcesso: string): Promise<boolea
 // ─── Coleta links ─────────────────────────────────────────────────────────────
 
 async function coletarLinks(page: Page): Promise<string[]> {
-  const trIds:string[] = await page.evaluate(() => {
+  const trIds: string[] = await page.evaluate(() => {
     const tbody = document.querySelector("#lista\\:tb") as HTMLElement | null;
     if (!tbody) return [] as string[];
     return Array.from(tbody.querySelectorAll("tr"))
       .filter((a) => (a as HTMLElement).hasAttribute("id"))
-      .map((tr)=> (tr.firstChild as HTMLElement).getAttribute("id")!);
+      .map((tr) => (tr.firstChild as HTMLElement).getAttribute("id")!);
   });
 
 
@@ -192,7 +192,20 @@ async function extrairTramites(page: Page): Promise<Tramite[]> {
   await page.waitForSelector("#listatramiteWr\\:dgb", {
     timeout: CONFIG.timeout,
   });
-  
+
+  await page.waitForSelector("#gridExibirMais", {
+    timeout: CONFIG.timeout
+  })
+
+  await page.evaluate(() => {
+    (document.querySelector("#gridExibirMais > table > tbody > tr > td:nth-child(3) > table > tbody > tr > td:nth-child(2) > a") as HTMLElement).click()
+  })
+
+  await page.waitForSelector("#gridExibirMais > table > tbody > tr > td:nth-child(3) > table > tbody > tr > td:nth-child(2) > a", {
+    timeout: CONFIG.timeout,
+    hidden: true
+  })
+
   return page.evaluate(() => {
     const tbody = document.querySelector("#listatramiteWr\\:dgb") as HTMLElement | null;
     if (!tbody) return [] as Tramite[];
@@ -239,7 +252,7 @@ async function extrairTramites(page: Page): Promise<Tramite[]> {
       const recebidoEm = `${recebidoEmData} ${recebidoEmHora}`.trim();
 
       tramites.push({
-        "tramite":tramite,
+        "tramite": tramite,
         "enviado-em": enviadoEm,
         "de-secretaria-setor": deSecretariaSetor,
         "de-funcionario": deFuncionario,
@@ -264,19 +277,25 @@ async function processarProcesso(
   console.log(`[${index + 1}/${total}] Abrindo: ${trId}`);
 
   // garante que existe
-  await page.evaluate(({trId, index}) => {
+  await page.evaluate(({ trId, index }) => {
     const id = trId.split(/:\d:/)[1];
     const el = (document.querySelectorAll(`td[id$="${id}"]`) as NodeListOf<HTMLElement>).item(index) as HTMLElement
     (el?.firstChild as HTMLElement)?.click();
-  }, {trId, index});
+  }, { trId, index });
 
 
   await page.waitForSelector("#numPro", { timeout: 30000 })
 
-  const numPro = await page.$eval(
-    "#numPro",
-    el => el.textContent?.trim() ?? ""
-  );
+  let numPro = "Não encontrado"
+
+  try {
+    numPro = await page.$eval(
+      "#numPro",
+      el => el.textContent?.trim() ?? ""
+    );
+  } catch (error) {
+    console.error(error)
+  }
 
   const tramites = await extrairTramites(page);
 
@@ -333,8 +352,8 @@ async function main(): Promise<void> {
 
 async function processarTipo(page: Page, config: ProcessoConfig): Promise<void> {
   await page.goto(CONFIG.urls.dashboard, { waitUntil: "domcontentloaded", timeout: CONFIG.timeout });
-  
-  if(!(await aplicarFiltro(page, config.nmTipoProcesso))) {
+
+  if (!(await aplicarFiltro(page, config.nmTipoProcesso))) {
     return
   }
 
@@ -353,20 +372,20 @@ async function processarTipo(page: Page, config: ProcessoConfig): Promise<void> 
 
       if (i < links.length - 1) {
         await page.goto(CONFIG.urls.dashboard, { waitUntil: "domcontentloaded", timeout: CONFIG.timeout });
-        if(!(await aplicarFiltro(page, config.nmTipoProcesso))){
+        if (!(await aplicarFiltro(page, config.nmTipoProcesso))) {
           return
         };
       }
     } catch (err) {
       console.error(`Erro no processo [${i + 1}]: ${err}`);
       await page.goto(CONFIG.urls.dashboard, { waitUntil: "domcontentloaded", timeout: CONFIG.timeout });
-      if(!(await aplicarFiltro(page, config.nmTipoProcesso))){
+      if (!(await aplicarFiltro(page, config.nmTipoProcesso))) {
         return
       };
     }
   }
 
-  const outputPath = path.resolve(`${config.nmTipoProcesso.replace(/\//g,"-")}.json`);
+  const outputPath = path.resolve(`${config.nmTipoProcesso.replace(/\//g, "-")}.json`);
   fs.writeFileSync(outputPath, JSON.stringify(resultados, null, 2), "utf-8");
 
   console.log(`\nConcluído! ${resultados.length} processo(s) extraído(s).`);
